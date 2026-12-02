@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>معايدة العملاء بأعياد الميلاد</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- شاشة تسجيل الدخول برمز الحماية -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm w-full shadow-lg space-y-4 text-center">
+      <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-2xl">🎂</div>
+      <h1 class="text-xl font-bold">لوحة معايدة العملاء</h1>
+      <p class="text-xs text-slate-500">أدخل رمز الحماية لعرض بيانات العملاء</p>
+      <input id="secretInput" type="password" placeholder="رمز الحماية..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm text-center focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      <p id="authError" class="text-xs text-rose-600 hidden"></p>
+      <button onclick="login()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition">دخول</button>
+    </div>
+  </div>
+
+  <!-- لوحة التحكم الرئيسية -->
+  <div id="appScreen" class="hidden max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+    <header class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0">🎂</div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold">معايدة العملاء بأعياد الميلاد</h1>
+          <div class="text-sm text-slate-500 flex flex-wrap items-center gap-x-4 gap-y-1 mt-1">
+            <span id="todayLabel"></span>
+            <a href="https://wa.me/201200964133" target="_blank" class="text-emerald-700 font-semibold hover:underline" dir="ltr">📱 01200964133</a>
+            <a href="mailto:samygamal883@gmail.com" class="text-blue-700 font-semibold hover:underline" dir="ltr">✉️ samygamal883@gmail.com</a>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="toggleTemplate()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold">✨ تخصيص الرسالة</button>
+        <button onclick="openAddModal()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">+ إضافة عميل</button>
+        <button onclick="logout()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm">خروج</button>
+      </div>
+    </header>
+
+    <section id="todayBanner"></section>
+
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500">أعياد ميلاد اليوم</div>
+        <div id="kpiToday" class="text-2xl font-bold mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500">قادمة خلال 30 يوم</div>
+        <div id="kpiUpcoming" class="text-2xl font-bold mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500">عملاء بتواريخ ميلاد</div>
+        <div id="kpiWithDob" class="text-2xl font-bold mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500">إجمالي العملاء</div>
+        <div id="kpiTotal" class="text-2xl font-bold mt-1">0</div>
+      </div>
+    </section>
+
+    <section id="templateBox" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <h3 class="font-bold">تخصيص رسالة التهنئة (استخدم <code class="bg-slate-100 px-1.5 rounded text-rose-600">{الاسم}</code>)</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">عنوان الإيميل</label>
+          <input id="emailSubjectInput" type="text" value="عيد ميلاد سعيد يا {الاسم}! 🎉" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">نص الرسالة</label>
+          <textarea id="msgTemplateInput" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm">كل سنة وأنت طيب وبخير يا {الاسم} 🎂✨ نتمنى لك عاماً مليئاً بالسعادة والنجاح والصحة النفسية. يسعدنا دائماً تواصلك معنا!</textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2" id="filterButtons">
+          <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">الكل</button>
+          <button onclick="setFilter('today')" data-filter="today" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">اليوم</button>
+          <button onclick="setFilter('upcoming')" data-filter="upcoming" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">قادمة (30 يوم)</button>
+          <button onclick="setFilter('month')" data-filter="month" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">هذا الشهر</button>
+          <button onclick="setFilter('no_dob')" data-filter="no_dob" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">بدون تاريخ ميلاد</button>
+        </div>
+        <input id="searchInput" oninput="render()" type="text" placeholder="ابحث بالاسم أو الهاتف أو الإيميل..." class="w-full md:w-72 px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-right border-collapse text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+            <tr>
+              <th class="py-3 px-4">العميل</th>
+              <th class="py-3 px-4">تاريخ الميلاد</th>
+              <th class="py-3 px-4">حالة عيد الميلاد</th>
+              <th class="py-3 px-4">الجلسات</th>
+              <th class="py-3 px-4">التواصل المباشر</th>
+            </tr>
+          </thead>
+          <tbody id="clientsTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- نافذة إضافة عميل -->
+  <div id="addModal" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-lg font-bold">إضافة عميل جديد</h3>
+      <input id="newName" type="text" placeholder="الاسم بالكامل" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+      <input id="newWa" type="text" placeholder="رقم الواتساب (مثال: 010xxxxxxxx)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+      <input id="newEmail" type="email" placeholder="البريد الإلكتروني" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+      <input id="newDob" type="date" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeAddModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm">إلغاء</button>
+        <button onclick="saveNewClient()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ضع رابط Apps Script هنا بعد النشر
+    const API_URL = "YOUR_APPS_SCRIPT_URL_HERE";
+
+    let clientsData = [];
+    let currentFilter = "all";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    document.getElementById("todayLabel").textContent =
+      "اليوم: " + new Intl.DateTimeFormat("ar-EG", { year: "numeric", month: "long", day: "numeric" }).format(today);
+
+    const savedKey = sessionStorage.getItem("bday_secret");
+    if (savedKey) {
+      document.getElementById("secretInput").value = savedKey;
+      login();
+    }
+
+    async function login() {
+      const key = document.getElementById("secretInput").value.trim();
+      const errEl = document.getElementById("authError");
+      if (!key) return;
+      errEl.classList.add("hidden");
+
+      try {
+        const res = await fetch(`${API_URL}?key=${encodeURIComponent(key)}`);
+        const json = await res.json();
+        if (json.error) {
+          errEl.textContent = json.error;
+          errEl.classList.remove("hidden");
+          return;
+        }
+        sessionStorage.setItem("bday_secret", key);
+        clientsData = processClients(json.clients || []);
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("appScreen").classList.remove("hidden");
+        render();
+      } catch (err) {
+        errEl.textContent = "تعذر الاتصال بالخادم، تأكد من رابط Apps Script";
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem("bday_secret");
+      location.reload();
+    }
+
+    function formatWa(raw) {
+      let d = String(raw || "").replace(/\D/g, "");
+      if (!d) return "";
+      if (d.startsWith("00")) d = d.slice(2);
+      else if (d.startsWith("01") && d.length === 11) d = "2" + d;
+      else if (d.startsWith("1") && d.length === 10) d = "20" + d;
+      return d;
+    }
+
+    function processClients(list) {
+      return list.map((c) => {
+        let isToday = false, daysUntil = null, ageTurning = null, isThisMonth = false, dobObj = null;
+        if (c.dob && /^\d{4}-\d{1,2}-\d{1,2}/.test(c.dob)) {
+          const [y, m, d] = c.dob.split("-").map(Number);
+          dobObj = new Date(y, m - 1, d);
+          isToday = m === today.getMonth() + 1 && d === today.getDate();
+          isThisMonth = m === today.getMonth() + 1;
+          let nextBday = new Date(today.getFullYear(), m - 1, d);
+          if (nextBday < today) nextBday = new Date(today.getFullYear() + 1, m - 1, d);
+          daysUntil = Math.round((nextBday - today) / (1000 * 60 * 60 * 24));
+          ageTurning = nextBday.getFullYear() - y;
+        }
+        return { ...c, waFormatted: formatWa(c.whatsapp), dobObj, isToday, daysUntil, ageTurning, isThisMonth };
+      });
+    }
+
+    function getMsg(name) {
+      const first = (name || "").split(" ")[0] || name;
+      return document.getElementById("msgTemplateInput").value.replace(/\{الاسم\}/g, first);
+    }
+
+    function getSubject(name) {
+      const first = (name || "").split(" ")[0] || name;
+      return document.getElementById("emailSubjectInput").value.replace(/\{الاسم\}/g, first);
+    }
+
+    function waLink(c) {
+      return `https://wa.me/${c.waFormatted}?text=${encodeURIComponent(getMsg(c.name))}`;
+    }
+
+    function mailLink(c) {
+      return `mailto:${c.email}?subject=${encodeURIComponent(getSubject(c.name))}&body=${encodeURIComponent(getMsg(c.name))}`;
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        const active = btn.dataset.filter === f;
+        btn.className = `filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold ${active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`;
+      });
+      render();
+    }
+
+    function toggleTemplate() {
+      document.getElementById("templateBox").classList.toggle("hidden");
+    }
+
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const todayList = clientsData.filter((c) => c.isToday);
+      const upcomingList = clientsData.filter((c) => c.daysUntil !== null && c.daysUntil > 0 && c.daysUntil <= 30);
+
+      document.getElementById("kpiToday").textContent = todayList.length;
+      document.getElementById("kpiUpcoming").textContent = upcomingList.length;
+      document.getElementById("kpiWithDob").textContent = clientsData.filter((c) => c.dobObj).length;
+      document.getElementById("kpiTotal").textContent = clientsData.length;
+
+      const banner = document.getElementById("todayBanner");
+      if (todayList.length > 0) {
+        banner.innerHTML = `
+          <div class="bg-gradient-to-l from-rose-500 to-amber-500 rounded-2xl p-5 text-white shadow-md">
+            <h2 class="text-lg font-bold mb-3">🔔 تنبيه عيد ميلاد اليوم! (${todayList.length})</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${todayList.map(c => `
+                <div class="bg-white text-slate-900 rounded-xl p-4 flex flex-col gap-3">
+                  <div class="flex justify-between items-center">
+                    <span class="font-bold">${c.name}</span>
+                    <span class="text-xs px-2 py-1 rounded-full bg-rose-100 text-rose-700 font-bold">يتم ${c.ageTurning} عاماً</span>
+                  </div>
+                  <div class="flex gap-2">
+                    ${c.waFormatted ? `<a href="${waLink(c)}" target="_blank" class="flex-1 text-center py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">واتساب</a>` : ""}
+                    ${c.email ? `<a href="${mailLink(c)}" class="flex-1 text-center py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">إيميل</a>` : ""}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>`;
+      } else {
+        banner.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-4 text-sm text-slate-600">🕒 لا توجد أعياد ميلاد اليوم.</div>`;
+      }
+
+      const filtered = clientsData.filter((c) => {
+        if (currentFilter === "today" && !c.isToday) return false;
+        if (currentFilter === "upcoming" && (c.daysUntil === null || c.daysUntil > 30)) return false;
+        if (currentFilter === "month" && !c.isThisMonth) return false;
+        if (currentFilter === "no_dob" && c.dobObj) return false;
+        if (q) {
+          return c.name.toLowerCase().includes(q) || (c.whatsapp || "").includes(q) || (c.email || "").toLowerCase().includes(q);
+        }
+        return true;
+      }).sort((a, b) => (a.daysUntil ?? 999) - (b.daysUntil ?? 999));
+
+      const tbody = document.getElementById("clientsTableBody");
+      tbody.innerHTML = filtered.map((c) => `
+        <tr class="hover:bg-slate-50 ${c.isToday ? "bg-rose-50/50" : ""}">
+          <td class="py-3 px-4"><div class="font-bold">${c.name}</div><div class="text-xs text-slate-400">${c.source}</div></td>
+          <td class="py-3 px-4">${c.dob || '<span class="text-xs text-slate-400">غير مسجل</span>'}</td>
+          <td class="py-3 px-4">${c.isToday ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">اليوم!</span>` : c.daysUntil !== null ? `بعد ${c.daysUntil} يوم` : "—"}</td>
+          <td class="py-3 px-4">${c.sessions}</td>
+          <td class="py-3 px-4">
+            <div class="flex gap-2">
+              ${c.waFormatted ? `<a href="${waLink(c)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">واتساب</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
+              ${c.email ? `<a href="${mailLink(c)}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">إيميل</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openAddModal() { document.getElementById("addModal").classList.remove("hidden"); }
+    function closeAddModal() { document.getElementById("addModal").classList.add("hidden"); }
+
+    async function saveNewClient() {
+      const name = document.getElementById("newName").value.trim();
+      if (!name) return;
+      const key = sessionStorage.getItem("bday_secret");
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          key,
+          action: "add",
+          name,
+          whatsapp: document.getElementById("newWa").value.trim(),
+          email: document.getElementById("newEmail").value.trim(),
+          dob: document.getElementById("newDob").value.trim()
+        })
+      });
+      closeAddModal();
+      login();
+    }
+  </script>
+</body>
+</html>
