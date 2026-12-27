@@ -278,7 +278,7 @@
     }
 
     function mailLink(c) {
-      return `mailto:${c.email}?subject=${encodeURIComponent(getSubject(c.name, c))}&body=${encodeURIComponent(getMsg(c.name, c.dob))}`;
+      return `mailto:${c.email}?subject=${encodeURIComponent(getSubject(c.name, c))}&body=${encodeURIComponent(getMsg(c.name, c.dob, c))}`;
     }
 
     function setFilter(f) {
@@ -424,11 +424,11 @@
         ctx.fillStyle="#F4C76B"; ctx.beginPath(); ctx.ellipse(x+8,680,10,18,0,0,Math.PI*2); ctx.fill();
       }
       ctx.fillStyle = "#256D85"; ctx.font = "bold 31px Cairo, sans-serif";
-      if (lang !== "en") { ctx.fillText("يارب سنتك تكون مليانة حاجات حلوة وراحة بال", 540, 1080); ctx.font = "29px Cairo, sans-serif"; ctx.fillText(female ? "خدي بالك من نفسك، سعادتك تستاهل اهتمامك" : "خد بالك من نفسك، سعادتك تستاهل اهتمامك", 540, 1130); }
+      if (lang !== "en") { ctx.fillText("يارب سنتك تكون مليانة حاجات حلوة وراحة بال", 540, 1080); ctx.font = "29px Cairo, sans-serif"; ctx.fillText(profile.gender === "female" ? "خدي بالك من نفسك، سعادتك تستاهل اهتمامك" : profile.gender === "male" ? "خد بالك من نفسك، سعادتك تستاهل اهتمامك" : "سعادتك وراحتك يستاهلوا منك اهتمام", 540, 1130); }
       if (lang !== "ar") { ctx.direction = "ltr"; ctx.font = "bold 27px Cairo, sans-serif"; ctx.fillText("Wishing you a beautiful year ahead!", 540, lang === "both" ? 1180 : 1080); ctx.direction = "rtl"; }
-      ctx.fillStyle = "#256D85"; ctx.font = "bold 32px Cairo, sans-serif"; ctx.fillText("أ. سامي جمال اسخرون", 540, 1220);
-      ctx.font = "25px Cairo, sans-serif"; ctx.fillText("أخصائي نفسي | الصحة النفسية والرفاه النفسي", 540, 1255);
-      if (lang !== "ar") { ctx.direction = "ltr"; ctx.font = "23px Cairo, sans-serif"; ctx.fillText("Samy Gamal Isakhron | Psychologist", 540, 1285); ctx.direction = "rtl"; }
+      ctx.fillStyle = "#256D85";
+      if (lang !== "en") { ctx.font = "bold 32px Cairo, sans-serif"; ctx.fillText("أ. سامي جمال اسخرون", 540, 1220); ctx.font = "25px Cairo, sans-serif"; ctx.fillText("أخصائي نفسي | الصحة النفسية والرفاه النفسي", 540, 1255); }
+      if (lang !== "ar") { ctx.direction = "ltr"; ctx.font = "bold 26px Cairo, sans-serif"; ctx.fillText("Samy Gamal Isakhron", 540, lang === "both" ? 1290 : 1220); ctx.font = "23px Cairo, sans-serif"; ctx.fillText("Psychologist | Mental Health & Psychological Wellbeing", 540, lang === "both" ? 1320 : 1255); ctx.direction = "rtl"; }
 
       return canvas;
     }
