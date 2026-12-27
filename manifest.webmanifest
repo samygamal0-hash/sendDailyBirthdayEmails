@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "معايدة أعياد الميلاد",
+  "short_name": "أعياد الميلاد",
+  "description": "لوحة متابعة أعياد الميلاد وتجهيز التهاني",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#e11d48",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
