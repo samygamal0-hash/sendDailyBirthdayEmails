@@ -1,4 +1,4 @@
-const CACHE_NAME = 'samy-pwa-shell-v1';
+const CACHE_NAME = 'samy-pwa-shell-v2';
 const SCOPE_URL = self.registration.scope;
 const SHELL = [SCOPE_URL, new URL('index.html', SCOPE_URL).href, new URL('manifest.webmanifest', SCOPE_URL).href, new URL('icon.svg', SCOPE_URL).href];
 
