@@ -240,14 +240,35 @@
       activeGreetingAction = { index, action }; const p = getGreetingProfile(c);
       document.getElementById('greetingGender').value = p.gender || 'male'; document.getElementById('greetingLanguage').value = p.language || 'ar';
       document.getElementById('greetingModalTitle').textContent = action === 'whatsapp' ? 'إعداد معايدة واتساب' : action === 'email' ? 'إعداد معايدة البريد الإلكتروني' : 'إعداد صورة المعايدة';
-      document.getElementById('greetingContinueButton').textContent = action === 'whatsapp' ? 'تجهيز الصورة وفتح واتساب' : action === 'email' ? 'فتح البريد الإلكتروني' : 'إنشاء صورة المعايدة';
+      document.getElementById('greetingContinueButton').textContent = action === 'whatsapp' ? 'فتح واتساب وتنزيل الصورة' : action === 'email' ? 'فتح البريد الإلكتروني' : 'إنشاء صورة المعايدة';
       document.getElementById('greetingModal').classList.remove('hidden');
     }
     function closeGreetingModal() { document.getElementById('greetingModal').classList.add('hidden'); activeGreetingAction = null; }
-    async function continueGreetingAction() {
-      if (!activeGreetingAction) return; const { index, action } = activeGreetingAction; const c = clientsData[index]; if (!c) return;
-      saveGreetingProfile(c, document.getElementById('greetingGender').value, document.getElementById('greetingLanguage').value); closeGreetingModal();
-      if (action === 'image') await downloadBirthdayCard(index); else if (action === 'email') window.location.href = mailLink(c); else if (action === 'whatsapp') await shareBirthdayOnWhatsApp(index);
+    function continueGreetingAction() {
+      if (!activeGreetingAction) return;
+      const { index, action } = activeGreetingAction;
+      const c = clientsData[index];
+      if (!c) return;
+      saveGreetingProfile(c, document.getElementById('greetingGender').value, document.getElementById('greetingLanguage').value);
+      closeGreetingModal();
+
+      if (action === 'whatsapp') {
+        // فتح واتساب فورًا من ضغطة المستخدم، ثم تجهيز الصورة للتنزيل.
+        const chatUrl = waLink(c);
+        const waWindow = window.open(chatUrl, '_blank');
+        if (!waWindow) window.location.href = chatUrl;
+        downloadBirthdayCard(index).catch(err => {
+          console.error(err);
+          alert('تم فتح واتساب، لكن تعذر تنزيل الصورة. يمكنك استخدام زر صورة المعايدة منفصلًا.');
+        });
+      } else if (action === 'image') {
+        downloadBirthdayCard(index).catch(err => {
+          console.error(err);
+          alert('تعذر إنشاء صورة المعايدة. جرّب فتح الموقع من متصفح Chrome.');
+        });
+      } else if (action === 'email') {
+        window.location.href = mailLink(c);
+      }
     }
 
     function getMsg(name, dob, c) {
@@ -522,6 +543,6 @@
     }
   </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));}</script>
-<div id="greetingModal" class="hidden fixed inset-0 z-[100] bg-slate-950/50 flex items-center justify-center p-4"><div class="w-full max-w-md rounded-2xl bg-white shadow-2xl p-5" dir="rtl"><div class="mb-4"><h3 id="greetingModalTitle" class="text-lg font-bold text-slate-800">إعداد معايدة عيد الميلاد</h3><p class="text-sm text-slate-500 mt-1">اختر نوع المخاطبة واللغة قبل المتابعة.</p></div><label class="block mb-4"><span class="block text-sm font-semibold mb-2">نوع المخاطبة</span><select id="greetingGender" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="male">ذكر</option><option value="female">أنثى</option></select></label><label class="block"><span class="block text-sm font-semibold mb-2">لغة المعايدة</span><select id="greetingLanguage" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="ar">العربية</option><option value="en">English</option><option value="both">عربي + English</option></select></label><div class="flex gap-2 mt-6"><button type="button" onclick="closeGreetingModal()" class="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">إلغاء</button><button id="greetingContinueButton" type="button" onclick="continueGreetingAction()" class="flex-1 rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">متابعة</button></div></div></div>
+<div id="greetingModal" class="hidden fixed inset-0 z-[100] bg-slate-950/50 flex items-center justify-center p-4"><div class="w-full max-w-md rounded-2xl bg-white shadow-2xl p-5" dir="rtl"><div class="mb-4"><h3 id="greetingModalTitle" class="text-lg font-bold text-slate-800">إعداد معايدة عيد الميلاد</h3><p class="text-sm text-slate-500 mt-1">اختار النوع واللغة، وبعدها هنفتح الإجراء المطلوب مباشرة.</p></div><label class="block mb-4"><span class="block text-sm font-semibold mb-2">نوع المخاطبة</span><select id="greetingGender" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="male">ذكر</option><option value="female">أنثى</option></select></label><label class="block"><span class="block text-sm font-semibold mb-2">لغة المعايدة</span><select id="greetingLanguage" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="ar">العربية</option><option value="en">English</option><option value="both">عربي + English</option></select></label><div class="flex gap-2 mt-6"><button type="button" onclick="closeGreetingModal()" class="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">إلغاء</button><button id="greetingContinueButton" type="button" onclick="continueGreetingAction()" class="flex-1 rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">متابعة</button></div></div></div>
 </body>
 </html>
