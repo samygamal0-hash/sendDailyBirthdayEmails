@@ -219,7 +219,12 @@
 
     function getMsg(name, dob) {
       const first = (name || "").split(" ")[0] || name;
-      return document.getElementById("msgTemplateInput").value
+      // تحويل تسلسل \\n الحرفي إلى فاصل سطر فعلي، مع توحيد نهايات الأسطر.
+      const template = document.getElementById("msgTemplateInput").value
+        .replace(/\\n/g, "\n")
+        .replace(/\r\n?/g, "\n")
+        .trim();
+      return template
         .replace(/\{الاسم\}/g, first)
         .replace(/\{تاريخ_الميلاد\}/g, formatDobArabic(dob));
     }
