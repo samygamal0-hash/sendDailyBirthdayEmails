@@ -228,15 +228,26 @@
       return { gender: saved.gender || "", language: saved.language || "ar" };
     }
 
-    function saveGreetingPreference(index, field, value) {
-      const c = clientsData[index];
-      if (!c || !["gender", "language"].includes(field)) return;
-      let all = {};
-      try { all = JSON.parse(localStorage.getItem("birthdayGreetingPreferences") || "{}"); } catch (_) {}
-      const key = greetingPreferenceKey(c);
-      all[key] = { ...(all[key] || {}), [field]: value };
-      localStorage.setItem("birthdayGreetingPreferences", JSON.stringify(all));
-      render();
+    function saveGreetingProfile(c, gender, language) {
+      let all = {}; try { all = JSON.parse(localStorage.getItem('birthdayGreetingPreferences') || '{}'); } catch (_) {}
+      all[greetingPreferenceKey(c)] = { gender, language }; localStorage.setItem('birthdayGreetingPreferences', JSON.stringify(all));
+    }
+    let activeGreetingAction = null;
+    function openGreetingModal(index, action) {
+      const c = clientsData[index]; if (!c) return;
+      if (action === 'whatsapp' && !c.waFormatted) { alert('لا يوجد رقم واتساب مسجل لهذا العميل.'); return; }
+      if (action === 'email' && !c.email) { alert('لا يوجد بريد إلكتروني مسجل لهذا العميل.'); return; }
+      activeGreetingAction = { index, action }; const p = getGreetingProfile(c);
+      document.getElementById('greetingGender').value = p.gender || 'male'; document.getElementById('greetingLanguage').value = p.language || 'ar';
+      document.getElementById('greetingModalTitle').textContent = action === 'whatsapp' ? 'إعداد معايدة واتساب' : action === 'email' ? 'إعداد معايدة البريد الإلكتروني' : 'إعداد صورة المعايدة';
+      document.getElementById('greetingContinueButton').textContent = action === 'whatsapp' ? 'تجهيز الصورة وفتح واتساب' : action === 'email' ? 'فتح البريد الإلكتروني' : 'إنشاء صورة المعايدة';
+      document.getElementById('greetingModal').classList.remove('hidden');
+    }
+    function closeGreetingModal() { document.getElementById('greetingModal').classList.add('hidden'); activeGreetingAction = null; }
+    async function continueGreetingAction() {
+      if (!activeGreetingAction) return; const { index, action } = activeGreetingAction; const c = clientsData[index]; if (!c) return;
+      saveGreetingProfile(c, document.getElementById('greetingGender').value, document.getElementById('greetingLanguage').value); closeGreetingModal();
+      if (action === 'image') await downloadBirthdayCard(index); else if (action === 'email') window.location.href = mailLink(c); else if (action === 'whatsapp') await shareBirthdayOnWhatsApp(index);
     }
 
     function getMsg(name, dob, c) {
@@ -317,8 +328,8 @@
                     <span class="text-xs px-2 py-1 rounded-full bg-rose-100 text-rose-700 font-bold">يتم ${c.ageTurning} عاماً</span>
                   </div>
                   <div class="flex gap-2">
-                    ${c.waFormatted ? `<button onclick="shareBirthdayOnWhatsApp(${clientsData.indexOf(c)})" class="flex-1 text-center py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">واتساب + الصورة</button>` : ""}
-                    ${c.email ? `<a href="${mailLink(c)}" class="flex-1 text-center py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">إيميل</a>` : ""}
+                    ${c.waFormatted ? `<button onclick="openGreetingModal(${clientsData.indexOf(c)}, 'whatsapp')" class="flex-1 text-center py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">واتساب + الصورة</button>` : ""}
+                    ${c.email ? `<a href="#" onclick="event.preventDefault(); openGreetingModal(${clientsData.indexOf(c)}, 'email')" class="flex-1 text-center py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">إيميل</a>` : ""}
                   </div>
                 </div>
               `).join("")}
@@ -344,14 +355,14 @@
       const tbody = document.getElementById("clientsTableBody");
       tbody.innerHTML = filtered.map((c) => `
         <tr class="hover:bg-slate-50 ${c.isToday ? "bg-rose-50/50" : ""}">
-          <td class="py-3 px-4"><div class="font-bold">${c.name}</div><div class="text-xs text-slate-400">${c.source}</div><div class="flex flex-wrap gap-1.5 mt-2"><select aria-label="نوع المخاطبة" onchange="saveGreetingPreference(${clientsData.indexOf(c)}, 'gender', this.value)" class="text-xs rounded-lg border border-slate-200 px-2 py-1 bg-white"><option value="" ${getGreetingProfile(c).gender===""?"selected":""}>النوع</option><option value="male" ${getGreetingProfile(c).gender==="male"?"selected":""}>ذكر</option><option value="female" ${getGreetingProfile(c).gender==="female"?"selected":""}>أنثى</option></select><select aria-label="لغة المعايدة" onchange="saveGreetingPreference(${clientsData.indexOf(c)}, 'language', this.value)" class="text-xs rounded-lg border border-slate-200 px-2 py-1 bg-white"><option value="ar" ${getGreetingProfile(c).language==="ar"?"selected":""}>العربية</option><option value="en" ${getGreetingProfile(c).language==="en"?"selected":""}>English</option><option value="both" ${getGreetingProfile(c).language==="both"?"selected":""}>عربي + English</option></select></div></td>
+          <td class="py-3 px-4"><div class="font-bold">${c.name}</div><div class="text-xs text-slate-400">${c.source}</div></td>
           <td class="py-3 px-4">${c.dob ? formatDobArabic(c.dob) : '<span class="text-xs text-slate-400">غير مسجل</span>'}</td>
           <td class="py-3 px-4">${c.isToday ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">اليوم!</span>` : c.daysUntil !== null ? `بعد ${c.daysUntil} يوم` : "—"}</td>
           <td class="py-3 px-4">${c.sessions}</td>
           <td class="py-3 px-4">
             <div class="flex gap-2">
-              ${c.waFormatted ? `<button onclick="shareBirthdayOnWhatsApp(${clientsData.indexOf(c)})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">واتساب + الصورة</button>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
-              ${c.email ? `<a href="${mailLink(c)}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">إيميل</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
+              ${c.waFormatted ? `<button onclick="openGreetingModal(${clientsData.indexOf(c)}, 'whatsapp')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">واتساب + الصورة</button>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
+              ${c.email ? `<a href="#" onclick="event.preventDefault(); openGreetingModal(${clientsData.indexOf(c)}, 'email')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">إيميل</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
               ${'<button onclick="downloadBirthdayCard(' + clientsData.indexOf(c) + ')" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold whitespace-nowrap">صورة المعايدة</button>'}
             </div>
           </td>
@@ -510,5 +521,7 @@
       login();
     }
   </script>
-<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));}</script></body>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));}</script>
+<div id="greetingModal" class="hidden fixed inset-0 z-[100] bg-slate-950/50 flex items-center justify-center p-4"><div class="w-full max-w-md rounded-2xl bg-white shadow-2xl p-5" dir="rtl"><div class="mb-4"><h3 id="greetingModalTitle" class="text-lg font-bold text-slate-800">إعداد معايدة عيد الميلاد</h3><p class="text-sm text-slate-500 mt-1">اختر نوع المخاطبة واللغة قبل المتابعة.</p></div><label class="block mb-4"><span class="block text-sm font-semibold mb-2">نوع المخاطبة</span><select id="greetingGender" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="male">ذكر</option><option value="female">أنثى</option></select></label><label class="block"><span class="block text-sm font-semibold mb-2">لغة المعايدة</span><select id="greetingLanguage" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="ar">العربية</option><option value="en">English</option><option value="both">عربي + English</option></select></label><div class="flex gap-2 mt-6"><button type="button" onclick="closeGreetingModal()" class="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">إلغاء</button><button id="greetingContinueButton" type="button" onclick="continueGreetingAction()" class="flex-1 rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">متابعة</button></div></div></div>
+</body>
 </html>
