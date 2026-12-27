@@ -1,5 +1,9 @@
-const SECRET_KEY = "MySecretPass2026"; // غيّر كلمة المرور هنا قبل النشر
-const ADMIN_EMAIL = "samygamal883@gmail.com"; // بريدك لاستلام ملخص أعياد الميلاد اليومية
+function getApiKey_() {
+  return PropertiesService.getScriptProperties().getProperty("BIRTHDAY_API_KEY") || "";
+}
+function getAdminEmail_() {
+  return PropertiesService.getScriptProperties().getProperty("ADMIN_EMAIL") || "";
+}
 
 // 1. دالة جلب ودمج بيانات العملاء من الشيت
 function getMergedClients_() {
@@ -137,9 +141,10 @@ function sendDailyBirthdayEmails() {
   });
 
   // إرسال تقرير يومي لبريدك الشخصي إذا كان هناك أعياد ميلاد اليوم
-  if (todayBirthdays.length > 0 && ADMIN_EMAIL) {
+  const adminEmail = getAdminEmail_();
+  if (todayBirthdays.length > 0 && adminEmail) {
     MailApp.sendEmail({
-      to: ADMIN_EMAIL,
+      to: adminEmail,
       subject: `🎂 تنبيه أعياد ميلاد اليوم (${todayBirthdays.length} عميل)`,
       body: `صباح الخير،\n\nإليك قائمة العملاء الذين يوافق عيد ميلادهم اليوم:\n\n${todayBirthdays.join("\n\n")}\n\n— نظام المعايدة الآلي`
     });
@@ -147,18 +152,21 @@ function sendDailyBirthdayEmails() {
 }
 
 // 3. دوال الاتصال بلوحة GitHub (index.html)
-function doGet(e) {
-  if (!e || e.parameter.key !== SECRET_KEY) {
-    return jsonResponse({ error: "غير مصرح بالوصول - تأكد من رمز الحماية" });
-  }
-  return jsonResponse({ clients: getMergedClients_() });
+function doGet() {
+  // لا نقبل مفاتيح الحماية عبر URL حتى لا تظهر في سجل المتصفح أو سجلات الطلبات.
+  return jsonResponse({ error: "استخدم طريقة POST لتسجيل الدخول." });
 }
 
 function doPost(e) {
   try {
-    const body = JSON.parse(e.postData.contents);
-    if (body.key !== SECRET_KEY) {
-      return jsonResponse({ error: "غير مصرح" });
+    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const configuredKey = getApiKey_();
+    if (!configuredKey || body.key !== configuredKey) {
+      return jsonResponse({ error: "بيانات الدخول غير صحيحة أو لم يتم إعداد مفتاح الحماية." });
+    }
+
+    if (body.action === "get") {
+      return jsonResponse({ clients: getMergedClients_() });
     }
 
     if (body.action === "add") {
