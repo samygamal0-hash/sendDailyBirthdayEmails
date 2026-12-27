@@ -225,12 +225,19 @@
       let all = {};
       try { all = JSON.parse(localStorage.getItem("birthdayGreetingPreferences") || "{}"); } catch (_) {}
       const saved = all[greetingPreferenceKey(c)] || {};
-      return { gender: saved.gender || "", language: saved.language || "ar" };
+      return { gender: saved.gender || "", language: saved.language === "en" ? "en" : "ar", englishName: saved.englishName || "" };
     }
 
-    function saveGreetingProfile(c, gender, language) {
+    function saveGreetingProfile(c, gender, language, englishName) {
       let all = {}; try { all = JSON.parse(localStorage.getItem('birthdayGreetingPreferences') || '{}'); } catch (_) {}
-      all[greetingPreferenceKey(c)] = { gender, language }; localStorage.setItem('birthdayGreetingPreferences', JSON.stringify(all));
+      const previous = all[greetingPreferenceKey(c)] || {};
+      all[greetingPreferenceKey(c)] = { gender, language: language === 'en' ? 'en' : 'ar', englishName: (englishName || previous.englishName || '').trim() };
+      localStorage.setItem('birthdayGreetingPreferences', JSON.stringify(all));
+    }
+    function updateEnglishNameField() {
+      const isEnglish = document.getElementById('greetingLanguage').value === 'en';
+      document.getElementById('englishNameField').classList.toggle('hidden', !isEnglish);
+      document.getElementById('greetingEnglishName').required = isEnglish;
     }
     let activeGreetingAction = null;
     function openGreetingModal(index, action) {
@@ -238,7 +245,10 @@
       if (action === 'whatsapp' && !c.waFormatted) { alert('لا يوجد رقم واتساب مسجل لهذا العميل.'); return; }
       if (action === 'email' && !c.email) { alert('لا يوجد بريد إلكتروني مسجل لهذا العميل.'); return; }
       activeGreetingAction = { index, action }; const p = getGreetingProfile(c);
-      document.getElementById('greetingGender').value = p.gender || 'male'; document.getElementById('greetingLanguage').value = p.language || 'ar';
+      document.getElementById('greetingGender').value = p.gender || 'male';
+      document.getElementById('greetingLanguage').value = p.language || 'ar';
+      document.getElementById('greetingEnglishName').value = p.englishName || '';
+      updateEnglishNameField();
       document.getElementById('greetingModalTitle').textContent = action === 'whatsapp' ? 'إعداد معايدة واتساب' : action === 'email' ? 'إعداد معايدة البريد الإلكتروني' : 'إعداد صورة المعايدة';
       document.getElementById('greetingContinueButton').textContent = action === 'whatsapp' ? 'فتح واتساب وتنزيل الصورة' : action === 'email' ? 'فتح البريد الإلكتروني' : 'إنشاء صورة المعايدة';
       document.getElementById('greetingModal').classList.remove('hidden');
@@ -249,7 +259,15 @@
       const { index, action } = activeGreetingAction;
       const c = clientsData[index];
       if (!c) return;
-      saveGreetingProfile(c, document.getElementById('greetingGender').value, document.getElementById('greetingLanguage').value);
+      const gender = document.getElementById('greetingGender').value;
+      const language = document.getElementById('greetingLanguage').value;
+      const englishName = document.getElementById('greetingEnglishName').value.trim();
+      if (language === 'en' && !englishName) {
+        document.getElementById('greetingEnglishName').focus();
+        alert('اكتب اسم العميل بالإنجليزية أولًا ليظهر بشكل صحيح في المعايدة.');
+        return;
+      }
+      saveGreetingProfile(c, gender, language, englishName);
       closeGreetingModal();
 
       if (action === 'whatsapp') {
@@ -272,37 +290,38 @@
     }
 
     function getMsg(name, dob, c) {
-      const first = (name || "").split(" ")[0] || name || "";
-      const profile = c ? getGreetingProfile(c) : { gender: "", language: "ar" };
+      const profile = c ? getGreetingProfile(c) : { gender: "", language: "ar", englishName: "" };
+      const recipientName = profile.language === "en" ? (profile.englishName || "") : (name || "");
+      const first = recipientName.trim().split(/\s+/)[0] || recipientName.trim();
+      if (profile.language === "en") {
+        return [
+          "Happy Birthday, " + first + "! ❤️🎉", "",
+          "Wishing you a year filled with beautiful moments, peace of mind, genuine people who care about you, and plenty of reasons to smile from the heart.", "",
+          "May this new year bring you closer to your dreams and open the door to many beautiful beginnings.", "",
+          "Take good care of yourself. Your happiness and well-being deserve your attention.", "",
+          "Wishing you all the happiness you deserve! 🎂❤️", "",
+          "Samy Gamal Isakhron", "Psychologist | Mental Health & Psychological Wellbeing"
+        ].join("\n");
+      }
       const female = profile.gender === "female";
-      const opening = female ? `كل سنة وأنتِ طيبة يا ${first} ❤️🎉` : profile.gender === "male" ? `كل سنة وأنت طيب يا ${first} ❤️🎉` : `كل سنة وأنت بخير يا ${first} ❤️🎉`;
-      const arabic = [
+      const opening = female ? "كل سنة وأنتِ طيبة يا " + first + " ❤️🎉" : "كل سنة وأنت طيب يا " + first + " ❤️🎉";
+      return [
         opening, "",
         "يارب سنتك الجديدة تكون مليانة حاجات حلوة، وراحة بال، وناس بتحبك بجد، وأيام تضحك فيها من قلبك.", "",
         "أتمنالك تحقق اللي نفسك فيه، وتكون السنة دي بداية لحاجات أجمل كتير في حياتك.", "",
         female ? "خدي بالك من نفسك، وافتكري إن سعادتك وراحتك يستاهلوا منك اهتمام." : "خد بالك من نفسك، وافتكر إن سعادتك وراحتك يستاهلوا منك اهتمام.", "",
-        "Happy Birthday! 🎂❤️", "",
         "أ. سامي جمال اسخرون", "أخصائي نفسي | الصحة النفسية والرفاه النفسي"
       ].join("\n");
-      const english = [
-        `Happy Birthday, ${first}! ❤️🎉`, "",
-        "Wishing you a year filled with beautiful moments, peace of mind, genuine people who care about you, and plenty of reasons to smile from the heart.", "",
-        "May this new year bring you closer to your dreams and open the door to many beautiful beginnings.", "",
-        "Take good care of yourself. Your happiness and well-being deserve your attention.", "",
-        "Wishing you all the happiness you deserve! 🎂❤️", "",
-        "Samy Gamal Isakhron", "Psychologist | Mental Health & Psychological Wellbeing"
-      ].join("\n");
-      if (profile.language === "en") return english;
-      if (profile.language === "both") return arabic + "\n\nــــــــــــــــــــ\n\n" + english;
-      return arabic;
     }
 
     function getSubject(name, c) {
-      const first = (name || "").split(" ")[0] || name || "";
-      const language = c ? getGreetingProfile(c).language : "ar";
-      if (language === "en") return `Happy Birthday, ${first}! ❤️🎂`;
-      if (language === "both") return `كل سنة وأنت بخير يا ${first} | Happy Birthday! ❤️🎂`;
-      return `كل سنة وأنت بخير يا ${first}! ❤️🎉`;
+      const profile = c ? getGreetingProfile(c) : { language: "ar", englishName: "" };
+      if (profile.language === "en") {
+        const first = (profile.englishName || "").trim().split(/\s+/)[0] || "";
+        return "Happy Birthday, " + first + "! ❤️🎂";
+      }
+      const first = (name || "").trim().split(/\s+/)[0] || name || "";
+      return "كل سنة وأنت بخير يا " + first + "! ❤️🎉";
     }
 
     function waLink(c) {
@@ -422,27 +441,32 @@
       balloon(160,180,"#87CEEB",0.78); balloon(900,190,"#F28AA5",0.72);
       balloon(850,390,"#256D85",0.42); balloon(220,430,"#F4C76B",0.4);
 
-      ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.textAlign = "center"; ctx.direction = "ltr";
       ctx.fillStyle = "#256D85"; ctx.font = "bold 42px Cairo, sans-serif";
       ctx.fillText("Samy Gamal Isakhron", 540, 165);
       ctx.font = "28px Cairo, sans-serif"; ctx.fillText("Psychologist | Mental Health & Wellbeing", 540, 210);
 
       const profile = getGreetingProfile(c);
       const female = profile.gender === "female";
-      const lang = profile.language;
-      ctx.fillStyle = "#256D85"; ctx.font = "bold 82px Cairo, sans-serif";
-      if (lang !== "en") ctx.fillText("عيد ميلاد سعيد", 540, 365);
-      if (lang === "en") { ctx.direction = "ltr"; ctx.font = "bold 76px Cairo, sans-serif"; ctx.fillText("Happy Birthday!", 540, 365); ctx.direction = "rtl"; }
-      else if (lang === "both") { ctx.direction = "ltr"; ctx.font = "bold 42px Cairo, sans-serif"; ctx.fillText("Happy Birthday!", 540, 420); ctx.direction = "rtl"; }
-      ctx.fillStyle = "#E85D83"; ctx.font = "bold 48px Cairo, sans-serif";
-      if (lang !== "en") ctx.fillText(female ? "كل سنة وأنتِ طيبة" : "كل سنة وأنت بخير", 540, lang === "both" ? 485 : 455);
+      const isEnglish = profile.language === "en";
+      ctx.fillStyle = "#256D85";
+      ctx.textAlign = "center";
+      ctx.direction = isEnglish ? "ltr" : "rtl";
+      ctx.font = "bold 82px Cairo, sans-serif";
+      ctx.fillText(isEnglish ? "Happy Birthday!" : "عيد ميلاد سعيد", 540, 365);
+      if (!isEnglish) {
+        ctx.fillStyle = "#E85D83";
+        ctx.font = "bold 48px Cairo, sans-serif";
+        ctx.fillText(female ? "كل سنة وأنتِ طيبة" : "كل سنة وأنت بخير", 540, 455);
+      }
 
-      // مساحة اسم المستلم المتغيرة فقط.
+      // اسم العميل يظهر باللغة المختارة فقط.
       ctx.fillStyle = "#EAF7FB"; ctx.beginPath(); ctx.roundRect(155, 520, 770, 170, 34); ctx.fill();
       ctx.strokeStyle = "#87CEEB"; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = "#256D85"; ctx.font = "bold 66px Cairo, sans-serif";
-      let recipient = (c.name || "صديقنا العزيز").trim();
-      if (recipient.length > 24) ctx.font = "bold 52px Cairo, sans-serif";
+      ctx.fillStyle = "#256D85";
+      const recipient = (isEnglish ? profile.englishName : (c.name || "صديقنا العزيز")).trim();
+      ctx.direction = isEnglish ? "ltr" : "rtl";
+      ctx.font = recipient.length > 24 ? "bold 52px Cairo, sans-serif" : "bold 66px Cairo, sans-serif";
       ctx.fillText(recipient, 540, 625, 710);
 
       // رسم كعكة بسيط ثابت.
@@ -455,12 +479,28 @@
         ctx.fillRect(x,690,16,82);
         ctx.fillStyle="#F4C76B"; ctx.beginPath(); ctx.ellipse(x+8,680,10,18,0,0,Math.PI*2); ctx.fill();
       }
-      ctx.fillStyle = "#256D85"; ctx.font = "bold 31px Cairo, sans-serif";
-      if (lang !== "en") { ctx.fillText("يارب سنتك تكون مليانة حاجات حلوة وراحة بال", 540, 1080); ctx.font = "29px Cairo, sans-serif"; ctx.fillText(profile.gender === "female" ? "خدي بالك من نفسك، سعادتك تستاهل اهتمامك" : profile.gender === "male" ? "خد بالك من نفسك، سعادتك تستاهل اهتمامك" : "سعادتك وراحتك يستاهلوا منك اهتمام", 540, 1130); }
-      if (lang !== "ar") { ctx.direction = "ltr"; ctx.font = "bold 27px Cairo, sans-serif"; ctx.fillText("Wishing you a beautiful year ahead!", 540, lang === "both" ? 1180 : 1080); ctx.direction = "rtl"; }
+
       ctx.fillStyle = "#256D85";
-      if (lang !== "en") { ctx.font = "bold 32px Cairo, sans-serif"; ctx.fillText("أ. سامي جمال اسخرون", 540, 1220); ctx.font = "25px Cairo, sans-serif"; ctx.fillText("أخصائي نفسي | الصحة النفسية والرفاه النفسي", 540, 1255); }
-      if (lang !== "ar") { ctx.direction = "ltr"; ctx.font = "bold 26px Cairo, sans-serif"; ctx.fillText("Samy Gamal Isakhron", 540, lang === "both" ? 1290 : 1220); ctx.font = "23px Cairo, sans-serif"; ctx.fillText("Psychologist | Mental Health & Psychological Wellbeing", 540, lang === "both" ? 1320 : 1255); ctx.direction = "rtl"; }
+      ctx.direction = isEnglish ? "ltr" : "rtl";
+      if (isEnglish) {
+        ctx.font = "bold 31px Cairo, sans-serif";
+        ctx.fillText("Wishing you a beautiful year ahead!", 540, 1080);
+        ctx.font = "29px Cairo, sans-serif";
+        ctx.fillText("May it bring you joy, peace and new beginnings.", 540, 1130);
+        ctx.font = "bold 32px Cairo, sans-serif";
+        ctx.fillText("Samy Gamal Isakhron", 540, 1220);
+        ctx.font = "25px Cairo, sans-serif";
+        ctx.fillText("Psychologist | Mental Health & Psychological Wellbeing", 540, 1255);
+      } else {
+        ctx.font = "bold 31px Cairo, sans-serif";
+        ctx.fillText("يارب سنتك تكون مليانة حاجات حلوة وراحة بال", 540, 1080);
+        ctx.font = "29px Cairo, sans-serif";
+        ctx.fillText(female ? "خدي بالك من نفسك، سعادتك تستاهل اهتمامك" : "خد بالك من نفسك، سعادتك تستاهل اهتمامك", 540, 1130);
+        ctx.font = "bold 32px Cairo, sans-serif";
+        ctx.fillText("أ. سامي جمال اسخرون", 540, 1220);
+        ctx.font = "25px Cairo, sans-serif";
+        ctx.fillText("أخصائي نفسي | الصحة النفسية والرفاه النفسي", 540, 1255);
+      }
 
       return canvas;
     }
@@ -474,7 +514,8 @@
       if (!c) return;
       const canvas = await createBirthdayCardCanvas(index);
       const link = document.createElement("a");
-      link.download = safeBirthdayFileName(c.name);
+      const profile = getGreetingProfile(c);
+      link.download = safeBirthdayFileName(profile.language === 'en' ? profile.englishName : c.name);
       link.href = canvas.toDataURL("image/png");
       link.click();
     }
@@ -495,7 +536,8 @@
         const objectUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = objectUrl;
-        link.download = safeBirthdayFileName(c.name);
+        const profile = getGreetingProfile(c);
+        link.download = safeBirthdayFileName(profile.language === 'en' ? profile.englishName : c.name);
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -543,6 +585,6 @@
     }
   </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));}</script>
-<div id="greetingModal" class="hidden fixed inset-0 z-[100] bg-slate-950/50 flex items-center justify-center p-4"><div class="w-full max-w-md rounded-2xl bg-white shadow-2xl p-5" dir="rtl"><div class="mb-4"><h3 id="greetingModalTitle" class="text-lg font-bold text-slate-800">إعداد معايدة عيد الميلاد</h3><p class="text-sm text-slate-500 mt-1">اختار النوع واللغة، وبعدها هنفتح الإجراء المطلوب مباشرة.</p></div><label class="block mb-4"><span class="block text-sm font-semibold mb-2">نوع المخاطبة</span><select id="greetingGender" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="male">ذكر</option><option value="female">أنثى</option></select></label><label class="block"><span class="block text-sm font-semibold mb-2">لغة المعايدة</span><select id="greetingLanguage" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="ar">العربية</option><option value="en">English</option><option value="both">عربي + English</option></select></label><div class="flex gap-2 mt-6"><button type="button" onclick="closeGreetingModal()" class="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">إلغاء</button><button id="greetingContinueButton" type="button" onclick="continueGreetingAction()" class="flex-1 rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">متابعة</button></div></div></div>
+<div id="greetingModal" class="hidden fixed inset-0 z-[100] bg-slate-950/50 flex items-center justify-center p-4"><div class="w-full max-w-md rounded-2xl bg-white shadow-2xl p-5" dir="rtl"><div class="mb-4"><h3 id="greetingModalTitle" class="text-lg font-bold text-slate-800">إعداد معايدة عيد الميلاد</h3><p class="text-sm text-slate-500 mt-1">اختار النوع واللغة، وبعدها هنفتح الإجراء المطلوب مباشرة.</p></div><label class="block mb-4"><span class="block text-sm font-semibold mb-2">نوع المخاطبة</span><select id="greetingGender" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="male">ذكر</option><option value="female">أنثى</option></select></label><label class="block"><span class="block text-sm font-semibold mb-2">لغة المعايدة</span><select id="greetingLanguage" onchange="updateEnglishNameField()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="ar">العربية</option><option value="en">English</option></select></label><label id="englishNameField" class="hidden block mt-4"><span class="block text-sm font-semibold mb-2">اسم العميل بالإنجليزية</span><input id="greetingEnglishName" type="text" dir="ltr" autocomplete="off" placeholder="Enter the client's name in English" class="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm text-left" /><span class="block text-xs text-slate-500 mt-1">يتحفظ للعميل ويُستخدم تلقائيًا في المعايدات الإنجليزية القادمة.</span></label><div class="flex gap-2 mt-6"><button type="button" onclick="closeGreetingModal()" class="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold">إلغاء</button><button id="greetingContinueButton" type="button" onclick="continueGreetingAction()" class="flex-1 rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">متابعة</button></div></div></div>
 </body>
 </html>
