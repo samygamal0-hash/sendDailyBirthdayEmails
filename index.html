@@ -363,7 +363,7 @@
             <div class="flex gap-2">
               ${c.waFormatted ? `<button onclick="openGreetingModal(${clientsData.indexOf(c)}, 'whatsapp')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">واتساب + الصورة</button>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
               ${c.email ? `<a href="#" onclick="event.preventDefault(); openGreetingModal(${clientsData.indexOf(c)}, 'email')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">إيميل</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
-              ${'<button onclick="downloadBirthdayCard(' + clientsData.indexOf(c) + ')" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold whitespace-nowrap">صورة المعايدة</button>'}
+              ${'<button onclick="openGreetingModal(' + clientsData.indexOf(c) + ', \'image\')" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold whitespace-nowrap">صورة المعايدة</button>'}
             </div>
           </td>
         </tr>
