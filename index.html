@@ -214,7 +214,7 @@
     function formatDobArabic(raw) {
       if (!raw) return "غير محدد";
       const p = raw.split("-").map(Number);
-      return p.length >= 3 ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }).format(new Date(p[0], p[1]-1, p[2])) : raw;
+      return p.length >= 3 ? new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long" }).format(new Date(p[0], p[1]-1, p[2])) : raw;
     }
 
     function getMsg(name, dob) {
@@ -301,17 +301,91 @@
       tbody.innerHTML = filtered.map((c) => `
         <tr class="hover:bg-slate-50 ${c.isToday ? "bg-rose-50/50" : ""}">
           <td class="py-3 px-4"><div class="font-bold">${c.name}</div><div class="text-xs text-slate-400">${c.source}</div></td>
-          <td class="py-3 px-4">${c.dob || '<span class="text-xs text-slate-400">غير مسجل</span>'}</td>
+          <td class="py-3 px-4">${c.dob ? formatDobArabic(c.dob) : '<span class="text-xs text-slate-400">غير مسجل</span>'}</td>
           <td class="py-3 px-4">${c.isToday ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">اليوم!</span>` : c.daysUntil !== null ? `بعد ${c.daysUntil} يوم` : "—"}</td>
           <td class="py-3 px-4">${c.sessions}</td>
           <td class="py-3 px-4">
             <div class="flex gap-2">
               ${c.waFormatted ? `<a href="${waLink(c)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">واتساب</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
               ${c.email ? `<a href="${mailLink(c)}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">إيميل</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
+              ${'<button onclick="downloadBirthdayCard(' + clientsData.indexOf(c) + ')" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold whitespace-nowrap">صورة المعايدة</button>'}
             </div>
           </td>
         </tr>
       `).join("");
+    }
+
+    // إنشاء بطاقة معايدة ثابتة التصميم مع تغيير اسم الشخص فقط.
+    function downloadBirthdayCard(index) {
+      const c = clientsData[index];
+      if (!c) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext("2d");
+      const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+      bg.addColorStop(0, "#F4FAFD");
+      bg.addColorStop(0.55, "#E7F5FA");
+      bg.addColorStop(1, "#D9F0F7");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // إطار ناعم وزخارف ثابتة.
+      ctx.fillStyle = "rgba(255,255,255,.82)";
+      ctx.beginPath(); ctx.roundRect(55, 55, 970, 1240, 48); ctx.fill();
+      ctx.strokeStyle = "#87CEEB"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(75, 75, 930, 1200, 38); ctx.stroke();
+
+      function balloon(x, y, color, scale) {
+        ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+        ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(0,0,62,78,0,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0,78); ctx.quadraticCurveTo(18,125,4,175); ctx.stroke();
+        ctx.restore();
+      }
+      balloon(160,180,"#87CEEB",0.78); balloon(900,190,"#F28AA5",0.72);
+      balloon(850,390,"#256D85",0.42); balloon(220,430,"#F4C76B",0.4);
+
+      ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillStyle = "#256D85"; ctx.font = "bold 42px Cairo, sans-serif";
+      ctx.fillText("Samy Gamal Isakhron", 540, 165);
+      ctx.font = "28px Cairo, sans-serif"; ctx.fillText("Psychologist | Mental Health & Wellbeing", 540, 210);
+
+      ctx.fillStyle = "#256D85"; ctx.font = "bold 94px Cairo, sans-serif";
+      ctx.fillText("عيد ميلاد سعيد", 540, 365);
+      ctx.fillStyle = "#E85D83"; ctx.font = "bold 54px Cairo, sans-serif";
+      ctx.fillText("كل سنة وأنت طيب وبخير", 540, 455);
+
+      // مساحة اسم المستلم المتغيرة فقط.
+      ctx.fillStyle = "#EAF7FB"; ctx.beginPath(); ctx.roundRect(155, 520, 770, 170, 34); ctx.fill();
+      ctx.strokeStyle = "#87CEEB"; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = "#256D85"; ctx.font = "bold 66px Cairo, sans-serif";
+      let recipient = (c.name || "صديقنا العزيز").trim();
+      if (recipient.length > 24) ctx.font = "bold 52px Cairo, sans-serif";
+      ctx.fillText(recipient, 540, 625, 710);
+
+      // رسم كعكة بسيط ثابت.
+      ctx.fillStyle = "#D99B72"; ctx.beginPath(); ctx.roundRect(315, 825, 450, 170, 30); ctx.fill();
+      ctx.fillStyle = "#FFF0D9"; ctx.beginPath(); ctx.roundRect(315, 790, 450, 95, 28); ctx.fill();
+      ctx.fillStyle = "#B96D54"; ctx.beginPath(); ctx.roundRect(315, 770, 450, 45, 22); ctx.fill();
+      for (let i=0;i<5;i++) {
+        const x=405+i*70;
+        ctx.fillStyle=["#87CEEB","#F28AA5","#F4C76B","#256D85","#87CEEB"][i];
+        ctx.fillRect(x,690,16,82);
+        ctx.fillStyle="#F4C76B"; ctx.beginPath(); ctx.ellipse(x+8,680,10,18,0,0,Math.PI*2); ctx.fill();
+      }
+      ctx.fillStyle = "#256D85"; ctx.font = "bold 38px Cairo, sans-serif";
+      ctx.fillText("أتمنى لك عاماً مليئاً بالطمأنينة والسعادة", 540, 1080);
+      ctx.font = "34px Cairo, sans-serif";
+      ctx.fillText("والنجاح في كل ما تسعى إليه", 540, 1140);
+      ctx.fillStyle = "#256D85"; ctx.font = "bold 38px Cairo, sans-serif";
+      ctx.fillText("مع خالص التمنيات، أ. سامي جمال اسخرون", 540, 1215);
+      ctx.font = "27px Cairo, sans-serif";
+      ctx.fillText("أخصائي نفسي | الصحة النفسية والإرشاد النفسي", 540, 1255);
+
+      const link = document.createElement("a");
+      link.download = "birthday-" + recipient.replace(/[^\p{L}\p{N}-]/gu, "-") + ".png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
     }
 
     function openAddModal() { document.getElementById("addModal").classList.remove("hidden"); }
