@@ -162,7 +162,10 @@
       errEl.classList.add("hidden");
 
       try {
-        const res = await fetch(`${API_URL}?key=${encodeURIComponent(key)}`);
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ key, action: "get" })
+        });
         const json = await res.json();
         if (json.error) {
           errEl.textContent = json.error;
