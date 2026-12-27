@@ -221,7 +221,7 @@
       const first = (name || "").split(" ")[0] || name;
       // تحويل تسلسل \\n الحرفي إلى فاصل سطر فعلي، مع توحيد نهايات الأسطر.
       const template = document.getElementById("msgTemplateInput").value
-        .replace(/\\n/g, "\n")
+        .replace(/\\+n/g, "\n")
         .replace(/\r\n?/g, "\n")
         .trim();
       return template
@@ -278,7 +278,7 @@
                     <span class="text-xs px-2 py-1 rounded-full bg-rose-100 text-rose-700 font-bold">يتم ${c.ageTurning} عاماً</span>
                   </div>
                   <div class="flex gap-2">
-                    ${c.waFormatted ? `<a href="${waLink(c)}" target="_blank" class="flex-1 text-center py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">واتساب</a>` : ""}
+                    ${c.waFormatted ? `<button onclick="shareBirthdayOnWhatsApp(${clientsData.indexOf(c)})" class="flex-1 text-center py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">واتساب + الصورة</button>` : ""}
                     ${c.email ? `<a href="${mailLink(c)}" class="flex-1 text-center py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">إيميل</a>` : ""}
                   </div>
                 </div>
@@ -311,7 +311,7 @@
           <td class="py-3 px-4">${c.sessions}</td>
           <td class="py-3 px-4">
             <div class="flex gap-2">
-              ${c.waFormatted ? `<a href="${waLink(c)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">واتساب</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
+              ${c.waFormatted ? `<button onclick="shareBirthdayOnWhatsApp(${clientsData.indexOf(c)})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap">واتساب + الصورة</button>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
               ${c.email ? `<a href="${mailLink(c)}" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">إيميل</a>` : `<span class="text-xs text-slate-300">لا يوجد</span>`}
               ${'<button onclick="downloadBirthdayCard(' + clientsData.indexOf(c) + ')" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold whitespace-nowrap">صورة المعايدة</button>'}
             </div>
@@ -321,9 +321,10 @@
     }
 
     // إنشاء بطاقة معايدة ثابتة التصميم مع تغيير اسم الشخص فقط.
-    function downloadBirthdayCard(index) {
+    async function createBirthdayCardCanvas(index) {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const c = clientsData[index];
-      if (!c) return;
+      if (!c) throw new Error("العميل غير موجود");
       const canvas = document.createElement("canvas");
       canvas.width = 1080;
       canvas.height = 1350;
@@ -387,10 +388,48 @@
       ctx.font = "27px Cairo, sans-serif";
       ctx.fillText("أخصائي نفسي | الصحة النفسية والإرشاد النفسي", 540, 1255);
 
+      return canvas;
+    }
+
+    function safeBirthdayFileName(recipient) {
+      return "birthday-" + (recipient || "client").replace(/[^\\p{L}\\p{N}-]/gu, "-") + ".png";
+    }
+
+    async function downloadBirthdayCard(index) {
+      const c = clientsData[index];
+      if (!c) return;
+      const canvas = await createBirthdayCardCanvas(index);
       const link = document.createElement("a");
-      link.download = "birthday-" + recipient.replace(/[^\p{L}\p{N}-]/gu, "-") + ".png";
+      link.download = safeBirthdayFileName(c.name);
       link.href = canvas.toDataURL("image/png");
       link.click();
+    }
+
+    async function shareBirthdayOnWhatsApp(index) {
+      const c = clientsData[index];
+      if (!c) return;
+      try {
+        const canvas = await createBirthdayCardCanvas(index);
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob(value => value ? resolve(value) : reject(new Error("تعذر إنشاء الصورة")), "image/png");
+        });
+        const file = new File([blob], safeBirthdayFileName(c.name), { type: "image/png" });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], text: getMsg(c.name, c.dob), title: "معايدة عيد الميلاد" });
+        } else {
+          const link = document.createElement("a");
+          link.download = safeBirthdayFileName(c.name);
+          link.href = URL.createObjectURL(blob);
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+          window.location.href = waLink(c);
+          alert("متصفحك لا يدعم مشاركة الصورة مباشرة. تم تنزيل الصورة وفتح واتساب بالرسالة؛ أرفق الصورة من التنزيلات.");
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        console.error(err);
+        alert("تعذرت مشاركة الصورة. جرّب فتح الموقع من متصفح Chrome على الهاتف.");
+      }
     }
 
     function openAddModal() { document.getElementById("addModal").classList.remove("hidden"); }
