@@ -408,27 +408,32 @@
     async function shareBirthdayOnWhatsApp(index) {
       const c = clientsData[index];
       if (!c) return;
+      if (!c.waFormatted) {
+        alert("لا يوجد رقم واتساب مسجل لهذا العميل.");
+        return;
+      }
       try {
+        // تنزيل الصورة أولاً، ثم فتح محادثة الرقم المسجل مباشرة برسالة المعايدة.
         const canvas = await createBirthdayCardCanvas(index);
         const blob = await new Promise((resolve, reject) => {
           canvas.toBlob(value => value ? resolve(value) : reject(new Error("تعذر إنشاء الصورة")), "image/png");
         });
-        const file = new File([blob], safeBirthdayFileName(c.name), { type: "image/png" });
-        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], text: getMsg(c.name, c.dob), title: "معايدة عيد الميلاد" });
-        } else {
-          const link = document.createElement("a");
-          link.download = safeBirthdayFileName(c.name);
-          link.href = URL.createObjectURL(blob);
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = safeBirthdayFileName(c.name);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+
+        // استخدام الرقم الموجود في سجل العميل، دون الحاجة لحفظه في جهات الاتصال.
+        setTimeout(() => {
           window.location.href = waLink(c);
-          alert("متصفحك لا يدعم مشاركة الصورة مباشرة. تم تنزيل الصورة وفتح واتساب بالرسالة؛ أرفق الصورة من التنزيلات.");
-        }
+        }, 500);
       } catch (err) {
-        if (err && err.name === "AbortError") return;
         console.error(err);
-        alert("تعذرت مشاركة الصورة. جرّب فتح الموقع من متصفح Chrome على الهاتف.");
+        alert("تعذر تجهيز صورة المعايدة. جرّب فتح الموقع من متصفح Chrome على الهاتف.");
       }
     }
 
