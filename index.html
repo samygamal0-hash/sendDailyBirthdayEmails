@@ -45,7 +45,11 @@
       </div>
     </header>
 
-    <section id="todayBanner"></section>
+    <nav class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap gap-2 shadow-sm">
+      <button id="clientsTab" onclick="showMainTab('clients')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">🎂 معايدة العملاء</button>
+      <button id="friendsTab" onclick="showMainTab('friends')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">💛 أعياد ميلاد الأصدقاء</button>
+    </nav>
+    <div id="clientsArea" class="space-y-6">\n    <section id="todayBanner"></section>
 
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -121,6 +125,28 @@
         <button type="submit" class="md:col-span-2 w-full md:w-auto md:justify-self-start px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">إرسال عبر واتساب</button>
       </form>
     </section>
+    </div>
+    <section id="friendsArea" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div><h2 class="text-lg font-bold">💛 أعياد ميلاد الأصدقاء والأقارب</h2><p class="text-sm text-slate-500 mt-1">سجل شخصي مستقل عن بيانات العملاء. المعايدة من خلال واتساب، مع حفظ روابط فيسبوك وماسنجر عند توافرها.</p></div>
+        <input id="friendId" type="hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input id="friendName" placeholder="الاسم بالكامل *" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+          <select id="friendRelation" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm"><option value="">نوع العلاقة</option><option>صديق</option><option>قريب</option><option>عائلة</option><option>زميل</option><option>معرفة</option><option>أخرى</option></select>
+          <input id="friendDob" type="date" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+          <input id="friendWa" placeholder="رقم واتساب" dir="ltr" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+          <input id="friendFacebook" placeholder="رابط حساب فيسبوك" dir="ltr" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+          <input id="friendMessenger" placeholder="رابط ماسنجر (اختياري)" dir="ltr" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm">
+          <textarea id="friendNotes" placeholder="ملاحظات شخصية عن الشخص" rows="2" class="md:col-span-2 w-full px-4 py-3 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+        <div class="flex flex-wrap gap-2"><button onclick="saveFriend()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold">حفظ الشخص</button><button onclick="clearFriendForm()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm">تفريغ الحقول</button><span id="friendStatus" class="text-sm text-slate-500 self-center"></span></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3"><h3 class="font-bold">قائمة الأصدقاء والأقارب</h3><input id="friendSearch" oninput="renderFriends()" placeholder="ابحث بالاسم أو رقم الواتساب..." class="w-full md:w-72 px-4 py-2 rounded-xl border border-slate-200 text-sm"></div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-right text-sm"><thead class="bg-slate-50 text-xs text-slate-600"><tr><th class="p-3">الاسم والعلاقة</th><th class="p-3">عيد الميلاد</th><th class="p-3">واتساب</th><th class="p-3">روابط التواصل</th><th class="p-3">إدارة</th></tr></thead><tbody id="friendsTableBody" class="divide-y divide-slate-100"></tbody></table></div>
+        <p id="friendsEmpty" class="hidden text-center text-sm text-slate-500 py-5">لا توجد سجلات حتى الآن. أضف أول صديق من النموذج أعلاه.</p>
+      </div>
+    </section>
   </div>
 
   <!-- نافذة إضافة عميل -->
@@ -141,7 +167,7 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwBSrD7LH2ZoUss6E9aBXlInLzepVGCiq4MflwQFfpGBgUPMDZwWuCrLBGmz9RjLHaSDw/exec";
 
-    let clientsData = [];
+    let clientsData = [];\n    let friendsData = [];
     let currentFilter = "all";
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -173,7 +199,7 @@
           return;
         }
         sessionStorage.setItem("bday_secret", key);
-        clientsData = processClients(json.clients || []);
+        clientsData = processClients(json.clients || []);\n        friendsData = json.friends || [];
         document.getElementById("authScreen").classList.add("hidden");
         document.getElementById("appScreen").classList.remove("hidden");
         render();
@@ -182,6 +208,58 @@
         errEl.classList.remove("hidden");
       }
     }
+
+    function showMainTab(tab) {
+      const friends=tab==="friends";
+      document.getElementById("clientsArea").classList.toggle("hidden",friends);
+      document.getElementById("friendsArea").classList.toggle("hidden",!friends);
+      document.getElementById("clientsTab").className="px-4 py-2.5 rounded-xl text-sm font-bold "+(!friends?"bg-slate-900 text-white":"bg-slate-100 text-slate-700");
+      document.getElementById("friendsTab").className="px-4 py-2.5 rounded-xl text-sm font-bold "+(friends?"bg-amber-500 text-white":"bg-slate-100 text-slate-700");
+      if(friends)renderFriends();
+    }
+    async function friendsApi(action,extra={}) {
+      const key=sessionStorage.getItem("bday_secret");
+      const res=await fetch(API_URL,{method:"POST",body:JSON.stringify({key,action,...extra})});
+      const data=await res.json(); if(data.error)throw new Error(data.error); return data;
+    }
+    function clearFriendForm() {
+      ["friendId","friendName","friendDob","friendWa","friendFacebook","friendMessenger","friendNotes"].forEach(id=>document.getElementById(id).value="");
+      document.getElementById("friendRelation").value=""; document.getElementById("friendStatus").textContent="";
+    }
+    async function saveFriend() {
+      const name=document.getElementById("friendName").value.trim(); if(!name){alert("اكتب اسم الشخص أولًا.");return;}
+      const id=document.getElementById("friendId").value;
+      const payload={id,name,relation:document.getElementById("friendRelation").value,dob:document.getElementById("friendDob").value,whatsapp:document.getElementById("friendWa").value,facebook:document.getElementById("friendFacebook").value,messenger:document.getElementById("friendMessenger").value,notes:document.getElementById("friendNotes").value};
+      const status=document.getElementById("friendStatus");
+      try{status.textContent="جارٍ الحفظ...";await friendsApi(id?"friends_update":"friends_add",payload);friendsData=(await friendsApi("get")).friends||[];clearFriendForm();renderFriends();status.textContent="تم حفظ البيانات.";}catch(e){status.textContent="تعذر الحفظ: "+e.message;}
+    }
+    function editFriend(id) {
+      const f=friendsData.find(x=>x.id===id);if(!f)return;
+      document.getElementById("friendId").value=f.id;document.getElementById("friendName").value=f.name||"";
+      document.getElementById("friendRelation").value=f.relation||"";document.getElementById("friendDob").value=f.dob||"";
+      document.getElementById("friendWa").value=f.whatsapp||"";document.getElementById("friendFacebook").value=f.facebook||"";
+      document.getElementById("friendMessenger").value=f.messenger||"";document.getElementById("friendNotes").value=f.notes||"";
+      document.getElementById("friendStatus").textContent="تعديل سجل: "+f.name;
+      document.getElementById("friendName").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+    async function removeFriend(id) {
+      const f=friendsData.find(x=>x.id===id);if(!f||!confirm("هل تريد حذف سجل "+f.name+"؟"))return;
+      try{await friendsApi("friends_delete",{id});friendsData=(await friendsApi("get")).friends||[];renderFriends();}catch(e){alert("تعذر الحذف: "+e.message);}
+    }
+    function renderFriends() {
+      const q=(document.getElementById("friendSearch")?.value||"").trim().toLowerCase();
+      const rows=friendsData.filter(f=>(f.name||"").toLowerCase().includes(q)||(f.whatsapp||"").includes(q));
+      const tbody=document.getElementById("friendsTableBody");if(!tbody)return;
+      document.getElementById("friendsEmpty").classList.toggle("hidden",rows.length>0);
+      tbody.innerHTML=rows.map(f=>{
+        const wa=f.whatsapp?formatWa(f.whatsapp):"";
+        const waHref=wa?"https://wa.me/"+wa+"?text="+encodeURIComponent("كل سنة وأنت بخير يا "+f.name+" 🎂❤️"):"";
+        const safeId=String(f.id).replace(/[^a-zA-Z0-9-]/g,"");
+        return "<tr><td class='p-3'><div class='font-bold'>"+escapeHtml(f.name)+"</div><div class='text-xs text-slate-500'>"+escapeHtml(f.relation||"")+"</div></td><td class='p-3'>"+(f.dob?formatDobArabic(f.dob):"غير مسجل")+"</td><td class='p-3'>"+(waHref?"<a class='text-emerald-700 font-semibold' target='_blank' rel='noopener' href='"+waHref+"'>فتح واتساب</a>":"—")+"</td><td class='p-3'>"+(f.facebook?"<a class='text-blue-700' target='_blank' rel='noopener' href='"+escapeAttr(f.facebook)+"'>فيسبوك</a>":"")+(f.messenger?" <a class='text-indigo-700' target='_blank' rel='noopener' href='"+escapeAttr(f.messenger)+"'>ماسنجر</a>":"")+"</td><td class='p-3 whitespace-nowrap'><button onclick='editFriend(\""+safeId+"\")' class='text-sky-700 ml-2'>تعديل</button><button onclick='removeFriend(\""+safeId+"\")' class='text-rose-700'>حذف</button></td></tr>";
+      }).join("");
+    }
+    function escapeHtml(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+    function escapeAttr(v){return escapeHtml(v).replace(/javascript:/gi,"");}
 
     function logout() {
       sessionStorage.removeItem("bday_secret");
