@@ -16,9 +16,9 @@ function normalizeBirthdayDate_(value) {
     if (!isNaN(d.getTime())) return Utilities.formatDate(d, "UTC", "yyyy-MM-dd");
   }
   const raw = String(value).trim();
-  let m = raw.match(/^(\\d{4})[\\/-](\\d{1,2})[\\/-](\\d{1,2})$/);
+  let m = raw.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
   if (m) return m[1] + "-" + String(m[2]).padStart(2,"0") + "-" + String(m[3]).padStart(2,"0");
-  m = raw.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+  m = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
   if (m) return m[3] + "-" + String(m[2]).padStart(2,"0") + "-" + String(m[1]).padStart(2,"0");
   return "";
 }
@@ -59,34 +59,32 @@ function getMergedClients_() {
     }
   }
 
-  // قراءة ورقة سجل أعياد الميلاد إن كانت موجودة، حتى لو كان عنوان الأعمدة في الصف الثاني.
-  const masterNames=["أعياد الميلاد","سجل أعياد الميلاد","سجل أعياد الميلاد المستخرج"];
-  let master=null;
-  for(const nm of masterNames){ master=ss.getSheetByName(nm); if(master) break; }
-  if(master && master.getLastRow()>1) {
+  // اكتشاف ورقة سجل الميلاد من عناوين الأعمدة، حتى لو اختلف اسم التبويب.
+  for(const master of ss.getSheets()) {
+    if(["ردود النموذج 1","ردود النموذج 4","سجل الجلسات","أعياد ميلاد الأصدقاء"].includes(master.getName())) continue;
+    if(master.getLastRow()<2) continue;
     const values=master.getDataRange().getValues();
     let hr=-1, headers=[];
-    for(let i=0;i<Math.min(values.length,5);i++){
+    for(let i=0;i<Math.min(values.length,6);i++){
       const row=values[i].map(v=>String(v||"").trim());
-      if(row.some(v=>v.includes("الاسم بالكامل")) && row.some(v=>v.includes("تاريخ الميلاد"))){hr=i;headers=row;break;}
+      if(row.some(v=>v.includes("الاسم بالكامل")||v==="الاسم") && row.some(v=>v.includes("تاريخ الميلاد"))){hr=i;headers=row;break;}
     }
-    if(hr>=0) {
-      const ni=findColumn_(headers,["الاسم بالكامل","الاسم"]);
-      const di=findColumn_(headers,["تاريخ الميلاد"]);
-      const wi=findColumn_(headers,["واتساب","الهاتف"]);
-      const ei=findColumn_(headers,["البريد الإلكتروني","البريد الالكتروني","email"]);
-      const si=findColumn_(headers,["مصدر البيانات"]);
-      for(let i=hr+1;i<values.length;i++){
-        const r=values[i], name=String(r[ni]||"").trim();
-        if(!name) continue;
-        rawClients.push({source:(si>=0?String(r[si]||"سجل أعياد الميلاد"):"سجل أعياد الميلاد"),name,whatsapp:wi>=0?String(r[wi]||"").trim():"",dob:di>=0?normalizeBirthdayDate_(r[di]):"",email:ei>=0?String(r[ei]||"").trim():"",sessions:sessionCounts[name]||0});
-      }
+    if(hr<0) continue;
+    const ni=findColumn_(headers,["الاسم بالكامل","الاسم"]);
+    const di=findColumn_(headers,["تاريخ الميلاد"]);
+    const wi=findColumn_(headers,["واتساب","الهاتف"]);
+    const ei=findColumn_(headers,["البريد الإلكتروني","البريد الالكتروني","email"]);
+    const si=findColumn_(headers,["مصدر البيانات"]);
+    for(let i=hr+1;i<values.length;i++){
+      const r=values[i], name=String(r[ni]||"").trim();
+      if(!name) continue;
+      rawClients.push({source:si>=0?String(r[si]||master.getName()):master.getName(),name,whatsapp:wi>=0?String(r[wi]||"").trim():"",dob:di>=0?normalizeBirthdayDate_(r[di]):"",email:ei>=0?String(r[ei]||"").trim():"",sessions:sessionCounts[name]||0});
     }
   }
 
   const map=new Map();
   rawClients.forEach(c=>{
-    const key=c.name.replace(/\\s+/g," ").toLowerCase();
+    const key=c.name.replace(/\s+/g," ").toLowerCase();
     if(!map.has(key)){map.set(key,c);return;}
     const old=map.get(key);
     if(!old.email&&c.email) old.email=c.email;
