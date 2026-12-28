@@ -167,7 +167,8 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbwBSrD7LH2ZoUss6E9aBXlInLzepVGCiq4MflwQFfpGBgUPMDZwWuCrLBGmz9RjLHaSDw/exec";
 
-    let clientsData = [];\n    let friendsData = [];
+    let clientsData = [];
+    let friendsData = [];
     let currentFilter = "all";
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -199,7 +200,8 @@
           return;
         }
         sessionStorage.setItem("bday_secret", key);
-        clientsData = processClients(json.clients || []);\n        friendsData = json.friends || [];
+        clientsData = processClients(json.clients || []);
+        friendsData = json.friends || [];
         document.getElementById("authScreen").classList.add("hidden");
         document.getElementById("appScreen").classList.remove("hidden");
         render();
