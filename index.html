@@ -425,13 +425,13 @@
 
     function getNewYearGreetingMessage(c) {
       const profile = getGreetingProfile(c);
-      const first = (c.name || "").trim().split(/\\s+/)[0] || c.name || "";
+      const first = (c.name || "").trim().split(/\s+/)[0] || c.name || "";
       if (profile.language === "en") {
-        const englishFirst = (profile.englishName || "").trim().split(/\\s+/)[0] || first;
-        return ["Happy New Year 2027, " + englishFirst + "! 🎉", "", "Wishing you a year filled with peace of mind, good health, meaningful moments, and new opportunities.", "May the year ahead bring you growth, happiness, and many reasons to smile.", "", "Warm wishes,", "Samy Gamal Isakhron", "Psychologist | Mental Health & Psychological Wellbeing"].join("\\n");
+        const englishFirst = (profile.englishName || "").trim().split(/\s+/)[0] || first;
+        return ["Happy New Year 2027, " + englishFirst + "! 🎉", "", "Wishing you a year filled with peace of mind, good health, meaningful moments, and new opportunities.", "May the year ahead bring you growth, happiness, and many reasons to smile.", "", "Warm wishes,", "Samy Gamal Isakhron", "Psychologist | Mental Health & Psychological Wellbeing"].join("\n");
       }
       const female = profile.gender === "female";
-      return [(female ? "كل سنة وأنتِ طيبة يا " : "كل سنة وأنت طيب يا ") + first + " ❤️🎉", "", "بمناسبة بداية سنة 2027، أتمنى لك سنة مليانة راحة بال وصحة وطمأنينة، وفرص جميلة تحقق فيها اللي بتتمناه.", "يارب تكون سنة فيها نمو ونجاحات ولحظات حلوة تستحق تفتكرها.", "", "مع خالص التمنيات،", "أ. سامي جمال اسخرون", "أخصائي نفسي | الصحة النفسية والإرشاد النفسي"].join("\\n");
+      return [(female ? "كل سنة وأنتِ طيبة يا " : "كل سنة وأنت طيب يا ") + first + " ❤️🎉", "", "بمناسبة بداية سنة 2027، أتمنى لك سنة مليانة راحة بال وصحة وطمأنينة، وفرص جميلة تحقق فيها اللي بتتمناه.", "يارب تكون سنة فيها نمو ونجاحات ولحظات حلوة تستحق تفتكرها.", "", "مع خالص التمنيات،", "أ. سامي جمال اسخرون", "أخصائي نفسي | الصحة النفسية والإرشاد النفسي"].join("\n");
     }
 
     function startNewYearGreetingQueue() {
