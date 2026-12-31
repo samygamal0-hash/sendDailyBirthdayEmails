@@ -70,6 +70,19 @@
       </div>
     </section>
 
+    <section id="newYearGreetingBox" class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div><h2 class="text-lg font-bold text-emerald-800">🎉 معايدة بداية السنة الجديدة 2027</h2><p class="text-sm text-slate-500 mt-1">جهّز معايدة شخصية لكل عميل لديه رقم واتساب، وافتح المحادثات واحدة تلو الأخرى.</p></div>
+        <button onclick="startNewYearGreetingQueue()" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">ابدأ معايدة العملاء</button>
+      </div>
+      <div id="newYearQueuePanel" class="hidden rounded-xl bg-emerald-50 border border-emerald-100 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2"><span id="newYearQueueProgress" class="text-sm font-bold text-emerald-900"></span><span id="newYearQueueSkipped" class="text-xs text-slate-600"></span></div>
+        <p id="newYearQueueCurrent" class="text-sm text-slate-700"></p>
+        <div class="flex flex-wrap gap-2"><button id="openNextNewYearChatButton" onclick="openNextNewYearGreeting()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">فتح محادثة العميل التالي</button><button onclick="resetNewYearGreetingQueue()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold">إنهاء القائمة</button></div>
+        <p class="text-xs text-slate-500">بعد فتح المحادثة، اضغط إرسال داخل واتساب، ثم ارجع للموقع واضغط «فتح محادثة العميل التالي».</p>
+      </div>
+    </section>
+
     <section id="templateBox" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
       <h3 class="font-bold">تخصيص رسالة التهنئة (استخدم <code class="bg-slate-100 px-1.5 rounded text-rose-600">{الاسم}</code>)</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -405,6 +418,55 @@
       }
       const first = (name || "").trim().split(/\s+/)[0] || name || "";
       return "كل سنة وأنت بخير يا " + first + "! ❤️🎉";
+    }
+
+    let newYearGreetingQueue = [];
+    let newYearGreetingIndex = 0;
+
+    function getNewYearGreetingMessage(c) {
+      const profile = getGreetingProfile(c);
+      const first = (c.name || "").trim().split(/\\s+/)[0] || c.name || "";
+      if (profile.language === "en") {
+        const englishFirst = (profile.englishName || "").trim().split(/\\s+/)[0] || first;
+        return ["Happy New Year 2027, " + englishFirst + "! 🎉", "", "Wishing you a year filled with peace of mind, good health, meaningful moments, and new opportunities.", "May the year ahead bring you growth, happiness, and many reasons to smile.", "", "Warm wishes,", "Samy Gamal Isakhron", "Psychologist | Mental Health & Psychological Wellbeing"].join("\\n");
+      }
+      const female = profile.gender === "female";
+      return [(female ? "كل سنة وأنتِ طيبة يا " : "كل سنة وأنت طيب يا ") + first + " ❤️🎉", "", "بمناسبة بداية سنة 2027، أتمنى لك سنة مليانة راحة بال وصحة وطمأنينة، وفرص جميلة تحقق فيها اللي بتتمناه.", "يارب تكون سنة فيها نمو ونجاحات ولحظات حلوة تستحق تفتكرها.", "", "مع خالص التمنيات،", "أ. سامي جمال اسخرون", "أخصائي نفسي | الصحة النفسية والإرشاد النفسي"].join("\\n");
+    }
+
+    function startNewYearGreetingQueue() {
+      newYearGreetingQueue = clientsData.filter(c => c.waFormatted);
+      newYearGreetingIndex = 0;
+      document.getElementById("newYearQueuePanel").classList.remove("hidden");
+      document.getElementById("newYearQueueSkipped").textContent = "تم استبعاد " + (clientsData.length - newYearGreetingQueue.length) + " عميل بدون رقم واتساب.";
+      updateNewYearGreetingQueue();
+    }
+
+    function updateNewYearGreetingQueue() {
+      const total = newYearGreetingQueue.length;
+      const current = newYearGreetingQueue[newYearGreetingIndex];
+      document.getElementById("newYearQueueProgress").textContent = "تم فتح " + newYearGreetingIndex + " من " + total + " محادثة";
+      document.getElementById("newYearQueueCurrent").textContent = current ? "العميل التالي: " + current.name : (total ? "انتهت القائمة. راجعت كل العملاء الموجودين في قائمة المعايدة." : "لا يوجد عملاء لديهم أرقام واتساب صالحة.");
+      const button = document.getElementById("openNextNewYearChatButton");
+      button.disabled = !current;
+      button.textContent = current ? "فتح محادثة العميل التالي" : "انتهت القائمة";
+      button.classList.toggle("opacity-50", !current);
+    }
+
+    function openNextNewYearGreeting() {
+      const c = newYearGreetingQueue[newYearGreetingIndex];
+      if (!c) { updateNewYearGreetingQueue(); return; }
+      const url = "https://wa.me/" + c.waFormatted + "?text=" + encodeURIComponent(getNewYearGreetingMessage(c));
+      const opened = window.open(url, "_blank");
+      if (!opened) window.location.href = url;
+      newYearGreetingIndex++;
+      updateNewYearGreetingQueue();
+    }
+
+    function resetNewYearGreetingQueue() {
+      newYearGreetingQueue = [];
+      newYearGreetingIndex = 0;
+      document.getElementById("newYearQueuePanel").classList.add("hidden");
     }
 
     function waLink(c) {
